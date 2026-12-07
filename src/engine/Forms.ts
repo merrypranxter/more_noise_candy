@@ -26,6 +26,7 @@ function ribbon():T.BufferGeometry {
  });
 }
 class Knot extends T.Curve<T.Vector3>{
+ constructor(){super();}
  getPoint(t:number,target=new T.Vector3()):T.Vector3{
   const a=t*TAU;return target.set(1.08*Math.sin(2*a+.5),1.06*Math.sin(3*a),.86*Math.cos(5*a+.6));
  }
