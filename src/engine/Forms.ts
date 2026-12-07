@@ -5,6 +5,7 @@ import { createArchiveForm,isArchiveForm } from './ArchiveForms';
 import { createTopologyForm,isTopologyForm } from './TopologyForms';
 import { createFractalForm,isFractalForm } from './FractalForms';
 import { createBioForm,isBioForm } from './BioForms';
+import { createHybridForm,isHybridForm } from './HybridForms';
 const TAU=Math.PI*2;
 type Point=(u:number,v:number)=>T.Vector3;
 function closedSurface(point:Point,nu=192,nv=48):T.BufferGeometry {
@@ -60,7 +61,8 @@ function spoke():T.BufferGeometry{
  }
  g.computeVertexNormals();return g;
 }
-export function createForm(name:FormName,material:T.ShaderMaterial):T.Group{
+export function createForm(name:FormName,material:T.ShaderMaterial,hybridSeed=0,hybridStrength=.5):T.Group{
+ if(isHybridForm(name))return createHybridForm(name,material,hybridSeed,hybridStrength);
  if(isArchiveForm(name))return createArchiveForm(name,material);
  if(isTopologyForm(name))return createTopologyForm(name,material);
  if(isFractalForm(name))return createFractalForm(name,material);

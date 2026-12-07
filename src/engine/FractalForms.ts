@@ -17,7 +17,7 @@ function smoothMin(a:number,b:number,k:number):number{return -smoothMax(-a,-b,k)
 
 // Exterior distance estimator with a small positive dilation, keeping the bounded
 // non-escaping set inside the surface. Fixed iteration count; no frame-dependent state.
-const bulbField:Field=(px,py,pz)=>{
+export const bulbField:Field=(px,py,pz)=>{
  const x0=px*.92,y0=py*.92,z0=pz*.92;
  let x=x0,y=y0,z=z0,dr=1,r=0;
  const power=8;
@@ -37,7 +37,7 @@ const bulbField:Field=(px,py,pz)=>{
 
 // A three-dimensional slice of a quaternion Julia set, q -> q²+c.
 // The scalar coordinate is w, and c is fixed for a repeatable specimen.
-const juliaField:Field=(x0,y0,z0)=>{
+export const juliaField:Field=(x0,y0,z0)=>{
  let x=x0*.88,y=y0*.88,z=z0*.88,w=.12,dr=1,r=0;
  for(let i=0;i<12;i++){
   r=Math.hypot(x,y,z,w);
@@ -53,7 +53,7 @@ function roundBox(x:number,y:number,z:number,b:number,r:number){
  const a=Math.abs(x)-b,c=Math.abs(y)-b,d=Math.abs(z)-b;
  return Math.hypot(Math.max(a,0),Math.max(c,0),Math.max(d,0))+Math.min(Math.max(a,c,d),0)-r;
 }
-const mengerField:Field=(x,y,z)=>{
+export const mengerField:Field=(x,y,z)=>{
  // Two recursive scales of the Menger cross-cut, softened at the intersections.
  let d=roundBox(x,y,z,1.28,.085),scale=1;
  const period=2.72;

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ASPECTS, FORMS, type Params, type Aspect, type FormName } from '../state/params';
 import { PALETTES, type SixStops } from '../engine/Palettes';
+import { isHybridForm } from '../engine/HybridForms';
 type Props={params:Params; update:(patch:Partial<Params>)=>void; hide:()=>void; reset:()=>void; png:()=>void; webm:()=>void; supported:boolean; busy:boolean; progress:number; message:string};
 type NumericKey={ [K in keyof Params]: Params[K] extends number ? K : never }[keyof Params];
 const TABS=['Form','Palette','Airbrush','Export'] as const;
@@ -13,6 +14,11 @@ export function ControlDeck({params:p,update,hide,reset,png,webm,supported,busy,
   <fieldset disabled={busy} className="controls">
    {tab==='Form'&&<>
     <label className="select">Sculptural subject<select value={p.form} onChange={e=>update({form:e.currentTarget.value as FormName})}>{FORMS.map(f=><option key={f}>{f}</option>)}</select></label>
+    {isHybridForm(p.form)&&<>
+     <label className="select">Gene strength<select value={p.hybridStrength} onChange={e=>update({hybridStrength:Number(e.currentTarget.value)})}><option value={0}>Subtle</option><option value={.25}>Mild</option><option value={.5}>Balanced</option><option value={.75}>Strong</option><option value={1}>Extreme</option></select></label>
+     <div className="buttons"><button onClick={()=>update({hybridSeed:(p.hybridSeed+1)>>>0})}>Breed variant</button><button onClick={()=>update({hybridSeed:0,hybridStrength:.5})}>Original genes</button></div>
+     <p className="note">Genetic seed {p.hybridSeed} · geometry only; ink and motion are preserved.</p>
+    </>}
     {slider('deform','Twist / deform',0,2)}{slider('turns','Rotation turns',0,4,1)}{slider('duration','Loop seconds',2,12,1)}
     <div className="buttons"><button onClick={()=>update({playing:!p.playing})}>{p.playing?'Pause':'Play'}</button><button onClick={reset}>Reset recipe</button></div>
    </>}

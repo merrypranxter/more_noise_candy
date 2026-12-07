@@ -21,7 +21,8 @@ function App(){
   window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key);
  },[]);
  function update(patch:Partial<Params>){
-  if(busyRef.current)return;const next={...current.current,...patch};current.current=next;engine.current?.setParams(next);setParams(next);
+  if(busyRef.current)return;const next={...current.current,...patch};
+  try{engine.current?.setParams(next);current.current=next;setParams(next);setMessage('');}catch(e){setMessage(String(e));}
  }
  async function png(){if(!engine.current||busyRef.current)return;try{await snapshot(engine.current);setMessage('PNG download requested.');}catch(e){setMessage(String(e));}}
  async function webm(){

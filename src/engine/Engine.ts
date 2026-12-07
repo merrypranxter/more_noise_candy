@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { createForm,disposeForm } from './Forms';
+import { isHybridForm } from './HybridForms';
 import type { Params } from '../state/params';
 import fullVert from '../shaders/fullscreen.vert.glsl?raw';
 import bgFrag from '../shaders/scalarBg.frag.glsl?raw';
@@ -53,7 +54,7 @@ export class Engine {
    uBlurRadius:uniform(0),uGrainScale:uniform(1),uPreDither:uniform(0),uPostGrain:uniform(0),uChromaSpread:uniform(0),uPaletteFreq:uniform(1),uPalettePhase:uniform(0),uPalette:uniform(Array.from({length:6},()=>new T.Vector3()))
   }});
   this.bgScene.add(new T.Mesh(this.quad,this.bg));this.postScene.add(new T.Mesh(this.quad,this.post));
-  this.form=createForm(params.form,this.mesh);this.meshScene.add(this.form);
+  this.form=createForm(params.form,this.mesh,params.hybridSeed,params.hybridStrength);this.meshScene.add(this.form);
   host.append(canvas);
   canvas.addEventListener('webglcontextlost',this.contextLost);
   this.onError=onError;
@@ -70,8 +71,13 @@ export class Engine {
  get canvas(){return this.renderer.domElement;}
  get progress(){return this.phase;}
  setParams(next:Params){
-  const old=this.params;this.params=next;
-  if(old.form!==next.form){this.meshScene.remove(this.form);disposeForm(this.form);this.form=createForm(next.form,this.mesh);this.meshScene.add(this.form);}
+  const old=this.params;
+  const changed=old.form!==next.form||(isHybridForm(next.form)&&(old.hybridSeed!==next.hybridSeed||old.hybridStrength!==next.hybridStrength));
+  if(changed){
+   const candidate=createForm(next.form,this.mesh,next.hybridSeed,next.hybridStrength);
+   const previous=this.form;this.form=candidate;this.meshScene.add(candidate);this.meshScene.remove(previous);disposeForm(previous);
+  }
+  this.params=next;
   if(old.aspect!==next.aspect&&!this.recording)this.resize();
   this.applyParams();if(!this.recording)this.render(this.phase);
  }
