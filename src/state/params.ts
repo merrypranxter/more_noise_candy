@@ -1,0 +1,17 @@
+import { PALETTES, type SixStops } from '../engine/Palettes';
+export const FORMS = ['Twisted Torus Ribbon','Radial Sunburst','Sculpted Lissajous Knot','Morphing Organic Cluster'] as const;
+export type FormName = typeof FORMS[number];
+export const ASPECTS = ['1:1','9:16','16:9','Full'] as const;
+export type Aspect = typeof ASPECTS[number];
+export interface Params {
+ form: FormName; deform:number; turns:number; duration:number; playing:boolean;
+ palette:number; stops:SixStops; frequency:number; phase:number; cycles:number;
+ blur:number; preDither:number; grain:number; grainScale:number; grainFPS:number; chroma:number; fresnel:number;
+ aspect:Aspect;
+}
+export const DEFAULTS:Params = {
+ form:FORMS[0],deform:0.65,turns:1,duration:6,playing:true,
+ palette:0,stops:[...PALETTES[0].stops],frequency:1.34,phase:0.68,cycles:0,
+ blur:15,preDither:0.065,grain:0.12,grainScale:1.0,grainFPS:15,chroma:0.85,fresnel:1.75,aspect:'Full'
+};
+export function freshParams():Params {return {...DEFAULTS,stops:[...DEFAULTS.stops]};}

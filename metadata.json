@@ -1,6 +1,0 @@
-{
-  "name": "MORE NOISE CANDY",
-  "description": "A blank slate workspace for MORE NOISE CANDY.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

@@ -1,0 +1,37 @@
+import { useState, type ReactNode } from 'react';
+import { ASPECTS, FORMS, type Params, type Aspect, type FormName } from '../state/params';
+import { PALETTES, type SixStops } from '../engine/Palettes';
+type Props={params:Params; update:(patch:Partial<Params>)=>void; hide:()=>void; reset:()=>void; png:()=>void; webm:()=>void; supported:boolean; busy:boolean; progress:number; message:string};
+type NumericKey={ [K in keyof Params]: Params[K] extends number ? K : never }[keyof Params];
+const TABS=['Form','Palette','Airbrush','Export'] as const;
+export function ControlDeck({params:p,update,hide,reset,png,webm,supported,busy,progress,message}:Props){
+ const [tab,setTab]=useState<typeof TABS[number]>('Form');
+ const slider=(key:NumericKey,label:string,min:number,max:number,step:number=0.01):ReactNode=><label className="slider"><span>{label}<output>{Number(p[key].toFixed(2))}</output></span><input type="range" min={min} max={max} step={step} value={p[key]} onChange={e=>update({[key]:Number(e.currentTarget.value)})}/></label>;
+ return <aside className="deck" aria-label="Studio controls">
+  <header><div><div className="eyebrow">SCALAR / INK LAB · 01</div><h1>more noise candy<span>✳</span></h1></div><button onClick={hide} title="Hide controls (H)" aria-label="Hide controls">−</button></header>
+  <nav aria-label="Control sections">{TABS.map(t=><button key={t} aria-pressed={tab===t} className={tab===t?'selected':''} onClick={()=>setTab(t)}>{t}</button>)}</nav>
+  <fieldset disabled={busy} className="controls">
+   {tab==='Form'&&<>
+    <label className="select">Sculptural subject<select value={p.form} onChange={e=>update({form:e.currentTarget.value as FormName})}>{FORMS.map(f=><option key={f}>{f}</option>)}</select></label>
+    {slider('deform','Twist / deform',0,2)}{slider('turns','Rotation turns',0,4,1)}{slider('duration','Loop seconds',2,12,1)}
+    <div className="buttons"><button onClick={()=>update({playing:!p.playing})}>{p.playing?'Pause':'Play'}</button><button onClick={reset}>Reset recipe</button></div>
+   </>}
+   {tab==='Palette'&&<>
+    <label className="select">Ink recipe<select value={p.palette} onChange={e=>{const i=Number(e.currentTarget.value);if(i>=0)update({palette:i,stops:[...PALETTES[i].stops]});}}>{PALETTES.map((a,i)=><option value={i} key={a.name}>{a.name}</option>)}<option value={-1}>Custom ink</option></select></label>
+    <div className="swatches">{p.stops.map((hex,i)=><label key={i} title={hex}><input type="color" aria-label={'Color stop '+(i+1)} value={hex} onChange={e=>{const stops=[...p.stops] as SixStops;stops[i]=e.currentTarget.value;update({stops,palette:-1});}}/><small>{i+1}</small></label>)}</div>
+    {slider('frequency','Palette frequency',.4,3)}{slider('phase','Phase offset',0,1)}{slider('cycles','Color cycles / loop',-4,4,1)}
+   </>}
+   {tab==='Airbrush'&&<>
+    {slider('blur','Diffusion radius',0,48,.5)}{slider('preDither','Pre-LUT stipple',0,.3,.005)}{slider('grain','Emulsion grain',0,.5,.005)}{slider('grainScale','Grain scale',.5,4,.1)}{slider('grainFPS','Grain boil FPS',6,30,1)}{slider('chroma','Chroma spread',0,8,.1)}{slider('fresnel','Fresnel power',.25,6,.05)}
+   </>}
+   {tab==='Export'&&<>
+    <label className="select">Canvas aspect<select value={p.aspect} onChange={e=>update({aspect:e.currentTarget.value as Aspect})}>{ASPECTS.map(a=><option key={a}>{a}</option>)}</select></label>
+    <div className="buttons"><button onClick={png}>PNG snapshot</button><button onClick={webm} disabled={!supported}>WebM loop</button></div>
+    <p className="note">{supported?'30 fps · one loop · keep this page visible during recording.':'This browser cannot encode WebM through MediaRecorder. PNG is available.'}</p>
+   </>}
+  </fieldset>
+  {busy&&<progress max={1} value={progress} aria-label="Recording progress"/>}
+  {message&&<p className="note" role="status">{message}</p>}
+  <footer>16-bit scalar <i/> Oklab ink <i/> analog boil</footer>
+ </aside>;
+}
