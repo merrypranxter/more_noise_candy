@@ -1,5 +1,5 @@
 import { PALETTES, type SixStops } from '../engine/Palettes';
-export const FORMS = ['Twisted Torus Ribbon','Radial Sunburst','Sculpted Lissajous Knot','Morphing Organic Cluster','Gyroid Chroma Relic','Prismatic Mycelium','Chimeric Cathedral','Morphogenetic Fossil'] as const;
+export const FORMS = ['Twisted Torus Ribbon','Radial Sunburst','Sculpted Lissajous Knot','Morphing Organic Cluster','Gyroid Chroma Relic','Prismatic Mycelium','Chimeric Cathedral','Morphogenetic Fossil','Hopf Fiber Cathedral','Clifford Torus Projection','Superformula Organism','Lorenz Silk Relic','Dini Spiral Shell','Penta-Braided Knot'] as const;
 export type FormName = typeof FORMS[number];
 export const ASPECTS = ['1:1','9:16','16:9','Full'] as const;
 export type Aspect = typeof ASPECTS[number];

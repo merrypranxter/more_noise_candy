@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { FormName } from '../state/params';
 import { createArchiveForm,isArchiveForm } from './ArchiveForms';
+import { createTopologyForm,isTopologyForm } from './TopologyForms';
 const TAU=Math.PI*2;
 type Point=(u:number,v:number)=>T.Vector3;
 function closedSurface(point:Point,nu=192,nv=48):T.BufferGeometry {
@@ -59,6 +60,7 @@ function spoke():T.BufferGeometry{
 }
 export function createForm(name:FormName,material:T.ShaderMaterial):T.Group{
  if(isArchiveForm(name))return createArchiveForm(name,material);
+ if(isTopologyForm(name))return createTopologyForm(name,material);
  const group=new T.Group();
  if(name==='Radial Sunburst'){
   const geometry=spoke(),up=new T.Vector3(0,1,0),n=21;
