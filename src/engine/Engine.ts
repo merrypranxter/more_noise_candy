@@ -45,7 +45,7 @@ export class Engine {
   };
   this.target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false,generateMipmaps:false});
   this.target.texture.colorSpace=T.NoColorSpace;
-  const fullscreen={glslVersion:T.GLSL3,vertexShader:fullVert,depthTest:false,depthWrite:false,toneMapped:false,blending:T.NoBlending};
+  const fullscreen: T.ShaderMaterialParameters={glslVersion:T.GLSL3,vertexShader:fullVert,depthTest:false,depthWrite:false,toneMapped:false,blending:T.NoBlending};
   this.bg=new T.ShaderMaterial({...fullscreen,fragmentShader:bgFrag,uniforms:{uLoopProgress:uniform(0),uAspect:uniform(1)}});
   this.mesh=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:meshVert,fragmentShader:meshFrag,toneMapped:false,side:T.DoubleSide,uniforms:{uLoopProgress:uniform(0),uDeform:uniform(0),uFresnelPower:uniform(2)}});
   this.post=new T.ShaderMaterial({...fullscreen,fragmentShader:postFrag,uniforms:{
