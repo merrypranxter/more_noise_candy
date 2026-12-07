@@ -2,9 +2,10 @@ import { useState, type ReactNode } from 'react';
 import { ASPECTS, FORMS, type Params, type Aspect, type FormName } from '../state/params';
 import { PALETTES, type SixStops } from '../engine/Palettes';
 import { isHybridForm } from '../engine/HybridForms';
+import { DEFORM_MODES,CHOREOGRAPHIES,type DeformMode,type Choreography } from '../engine/Motion';
 type Props={params:Params; update:(patch:Partial<Params>)=>void; hide:()=>void; reset:()=>void; png:()=>void; webm:()=>void; supported:boolean; busy:boolean; progress:number; message:string};
 type NumericKey={ [K in keyof Params]: Params[K] extends number ? K : never }[keyof Params];
-const TABS=['Form','Palette','Airbrush','Export'] as const;
+const TABS=['Form','Motion','Palette','Airbrush','Export'] as const;
 export function ControlDeck({params:p,update,hide,reset,png,webm,supported,busy,progress,message}:Props){
  const [tab,setTab]=useState<typeof TABS[number]>('Form');
  const slider=(key:NumericKey,label:string,min:number,max:number,step:number=0.01):ReactNode=><label className="slider"><span>{label}<output>{Number(p[key].toFixed(2))}</output></span><input type="range" min={min} max={max} step={step} value={p[key]} onChange={e=>update({[key]:Number(e.currentTarget.value)})}/></label>;
@@ -19,8 +20,16 @@ export function ControlDeck({params:p,update,hide,reset,png,webm,supported,busy,
      <div className="buttons"><button onClick={()=>update({hybridSeed:(p.hybridSeed+1)>>>0})}>Breed variant</button><button onClick={()=>update({hybridSeed:0,hybridStrength:.5})}>Original genes</button></div>
      <p className="note">Genetic seed {p.hybridSeed} · geometry only; ink and motion are preserved.</p>
     </>}
-    {slider('deform','Twist / deform',0,2)}{slider('turns','Rotation turns',0,4,1)}{slider('duration','Loop seconds',2,12,1)}
     <div className="buttons"><button onClick={()=>update({playing:!p.playing})}>{p.playing?'Pause':'Play'}</button><button onClick={reset}>Reset recipe</button></div>
+   </>}
+   {tab==='Motion'&&<>
+    <label className="select">Primary deformation<select value={p.motionMode} onChange={e=>update({motionMode:e.currentTarget.value as DeformMode})}>{DEFORM_MODES.map(x=><option key={x}>{x}</option>)}</select></label>
+    <label className="select">Secondary deformation<select value={p.motionSecondary} onChange={e=>update({motionSecondary:e.currentTarget.value as DeformMode})}>{DEFORM_MODES.map(x=><option key={x}>{x}</option>)}</select></label>
+    {slider('motionBlend','Secondary blend',0,1)}{slider('deform','Deformation intensity',0,2)}{slider('motionFrequency','Spatial frequency',.5,3,.05)}{slider('motionCycles','Deformation cycles / loop',1,5,1)}{slider('motionPhase','Deformation phase',0,1)}
+    <label className="select">Spatial choreography<select value={p.choreography} onChange={e=>update({choreography:e.currentTarget.value as Choreography})}>{CHOREOGRAPHIES.map(x=><option key={x}>{x}</option>)}</select></label>
+    {slider('choreographyAmount','Choreography intensity',0,1)}{slider('turns','Rotation turns / loop',0,4,1)}{slider('duration','Loop seconds',2,12,1)}
+    <div className="buttons"><button onClick={()=>update({playing:!p.playing})}>{p.playing?'Pause':'Play'}</button><button onClick={()=>update({motionMode:'Still',motionBlend:0,choreography:'Suspended'})}>Still sculpture</button></div>
+    <p className="note">All deformation and choreography cycles use the same seamless loop clock. Pendulum and Suspended ignore rotation turns.</p>
    </>}
    {tab==='Palette'&&<>
     <label className="select">Ink recipe<select value={p.palette} onChange={e=>{const i=Number(e.currentTarget.value);if(i>=0)update({palette:i,stops:[...PALETTES[i].stops]});}}>{PALETTES.map((a,i)=><option value={i} key={a.name}>{a.name}</option>)}<option value={-1}>Custom ink</option></select></label>

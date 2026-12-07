@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { createForm,disposeForm } from './Forms';
 import { isHybridForm } from './HybridForms';
+import { prepareMotionForm,motionIndex,choreograph } from './Motion';
 import type { Params } from '../state/params';
 import fullVert from '../shaders/fullscreen.vert.glsl?raw';
 import bgFrag from '../shaders/scalarBg.frag.glsl?raw';
@@ -8,7 +9,6 @@ import meshVert from '../shaders/scalarMesh.vert.glsl?raw';
 import meshFrag from '../shaders/scalarMesh.frag.glsl?raw';
 import postFrag from '../shaders/coloramaPost.frag.glsl?raw';
 
-const TAU=Math.PI*2;
 const uniform=(value:unknown)=>({value});
 export class Engine {
  readonly renderer:T.WebGLRenderer;
@@ -48,13 +48,13 @@ export class Engine {
   this.target.texture.colorSpace=T.NoColorSpace;
   const fullscreen: T.ShaderMaterialParameters={glslVersion:T.GLSL3,vertexShader:fullVert,depthTest:false,depthWrite:false,toneMapped:false,blending:T.NoBlending};
   this.bg=new T.ShaderMaterial({...fullscreen,fragmentShader:bgFrag,uniforms:{uLoopProgress:uniform(0),uAspect:uniform(1)}});
-  this.mesh=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:meshVert,fragmentShader:meshFrag,toneMapped:false,side:T.DoubleSide,uniforms:{uLoopProgress:uniform(0),uDeform:uniform(0),uFresnelPower:uniform(2)}});
+  this.mesh=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:meshVert,fragmentShader:meshFrag,toneMapped:false,side:T.DoubleSide,uniforms:{uLoopProgress:uniform(0),uDeform:uniform(0),uFresnelPower:uniform(2),uMotionMode:uniform(1),uMotionSecondary:uniform(2),uMotionBlend:uniform(0),uMotionCycles:uniform(1),uMotionFrequency:uniform(1),uMotionPhase:uniform(0)}});
   this.post=new T.ShaderMaterial({...fullscreen,fragmentShader:postFrag,uniforms:{
    uSceneTex:uniform(this.target.texture),uResolution:uniform(new T.Vector2(1,1)),uPixelRatio:uniform(1),uLoopProgress:uniform(0),uTotalBoilFrames:uniform(90),
    uBlurRadius:uniform(0),uGrainScale:uniform(1),uPreDither:uniform(0),uPostGrain:uniform(0),uChromaSpread:uniform(0),uPaletteFreq:uniform(1),uPalettePhase:uniform(0),uPalette:uniform(Array.from({length:6},()=>new T.Vector3()))
   }});
   this.bgScene.add(new T.Mesh(this.quad,this.bg));this.postScene.add(new T.Mesh(this.quad,this.post));
-  this.form=createForm(params.form,this.mesh,params.hybridSeed,params.hybridStrength);this.meshScene.add(this.form);
+  this.form=this.buildForm(params);this.meshScene.add(this.form);
   host.append(canvas);
   canvas.addEventListener('webglcontextlost',this.contextLost);
   this.onError=onError;
@@ -74,16 +74,23 @@ export class Engine {
   const old=this.params;
   const changed=old.form!==next.form||(isHybridForm(next.form)&&(old.hybridSeed!==next.hybridSeed||old.hybridStrength!==next.hybridStrength));
   if(changed){
-   const candidate=createForm(next.form,this.mesh,next.hybridSeed,next.hybridStrength);
+   const candidate=this.buildForm(next);
    const previous=this.form;this.form=candidate;this.meshScene.add(candidate);this.meshScene.remove(previous);disposeForm(previous);
   }
   this.params=next;
   if(old.aspect!==next.aspect&&!this.recording)this.resize();
   this.applyParams();if(!this.recording)this.render(this.phase);
  }
+ private buildForm(p:Params):T.Group{
+  const root=createForm(p.form,this.mesh,p.hybridSeed,p.hybridStrength);
+  try{return prepareMotionForm(root);}catch(error){disposeForm(root);throw error;}
+ }
  private applyParams(){
   const p=this.params,u=this.post.uniforms;
-  this.mesh.uniforms.uDeform.value=p.deform;this.mesh.uniforms.uFresnelPower.value=p.fresnel;
+  const mu=this.mesh.uniforms;
+  mu.uDeform.value=p.deform;mu.uFresnelPower.value=p.fresnel;
+  mu.uMotionMode.value=motionIndex(p.motionMode);mu.uMotionSecondary.value=motionIndex(p.motionSecondary);
+  mu.uMotionBlend.value=p.motionBlend;mu.uMotionCycles.value=Math.round(p.motionCycles);mu.uMotionFrequency.value=p.motionFrequency;mu.uMotionPhase.value=p.motionPhase;
   u.uTotalBoilFrames.value=Math.max(1,Math.round(p.duration*p.grainFPS));
   u.uBlurRadius.value=p.blur;u.uGrainScale.value=p.grainScale;u.uPreDither.value=p.preDither;u.uPostGrain.value=p.grain;u.uChromaSpread.value=p.chroma;u.uPaletteFreq.value=p.frequency;
   const colors=u.uPalette.value as T.Vector3[];
@@ -107,7 +114,7 @@ export class Engine {
   const t=((progress%1)+1)%1,p=this.params;
   this.bg.uniforms.uLoopProgress.value=t;this.mesh.uniforms.uLoopProgress.value=t;this.post.uniforms.uLoopProgress.value=t;
   this.post.uniforms.uPalettePhase.value=((p.phase+t*p.cycles)%1+1)%1;
-  this.form.rotation.set(.28+.22*Math.sin(TAU*t),TAU*t*p.turns+.4,.21*Math.cos(TAU*t));
+  choreograph(this.form,t,p);
   this.renderer.setRenderTarget(this.target);this.renderer.clear(true,true,true);
   this.renderer.render(this.bgScene,this.flatCamera);this.renderer.clearDepth();this.renderer.render(this.meshScene,this.camera);
   this.renderer.setRenderTarget(null);this.renderer.clear(true,true,true);this.renderer.render(this.postScene,this.flatCamera);

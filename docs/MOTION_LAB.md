@@ -1,0 +1,7 @@
+# Batch 06 — independent mathematical motion
+
+The Motion tab separates geometry from the way it moves. Ten deformation modes (including Still and Original Drift), primary/secondary crossfade, intensity, object-space frequency, phase and integer cycles per loop. Seven choreography modes control root-space rotation and bounded movement independently. Original Drift and Original Orbit are the defaults to preserve the original visual intent.
+
+All time comes from the normalized loop clock. Deformation is a stateless GPU vertex displacement; this is not a topology-changing simulation and it does not recalculate CPU meshes per frame. Normals are estimated from warped tangent directions. No UVs are required. Native static multi-part assemblies are baked into a common coordinate space once on selection to make motion coherent across pieces; geometries already in that space are reused. Vertex shader displaced meshes disable static frustum culling. Future imported static meshes can use the same coordinate-frame concept, while imported skeletal or morph animation needs separate handling.
+
+The scalar background, grayscale shading, HalfFloat buffer, pre-LUT diffusion, Oklab palette and grain are unchanged. No new dependencies or render passes. Existing recorder uses the same clock and therefore the same deterministic motion. No deployment or browser compilation performed during the freeze. Extreme deformation can self-intersect, and thin/coarse meshes may show tessellation limits; mobile performance and seam verification remain pending.
