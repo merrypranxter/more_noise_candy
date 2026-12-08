@@ -4,6 +4,10 @@ import { isHybridForm } from './HybridForms';
 import { mutateGeometry } from './GeometryGenes';
 import { prepareMotionForm,motionIndex,choreograph } from './Motion';
 import { PIGMENT_MODES,OPTICAL_MODES,SURFACE_MODES,BACKGROUND_MODES } from './Pigment';
+import { STRATA_FAMILIES,STRATA_COUPLINGS } from './Strata';
+import strataModule from '../shaders/strataField.glsl?raw';
+import strataFull from '../shaders/strataFull.frag.glsl?raw';
+import strataSkin from '../shaders/strataSkin.frag.glsl?raw';
 import type { Params } from '../state/params';
 import fullVert from '../shaders/fullscreen.vert.glsl?raw';
 import bgFrag from '../shaders/scalarBg.frag.glsl?raw';
@@ -24,6 +28,9 @@ export class Engine {
  private readonly bg:T.ShaderMaterial;
  private readonly mesh:T.ShaderMaterial;
  private readonly post:T.ShaderMaterial;
+ private readonly strataBg:T.ShaderMaterial;
+ private readonly strataMesh:T.ShaderMaterial;
+ private readonly strataScene=new T.Scene();
  private form:T.Group;
  private params:Params;
  private observer:ResizeObserver;
@@ -51,6 +58,10 @@ export class Engine {
   const fullscreen: T.ShaderMaterialParameters={glslVersion:T.GLSL3,vertexShader:fullVert,depthTest:false,depthWrite:false,toneMapped:false,blending:T.NoBlending};
   this.bg=new T.ShaderMaterial({...fullscreen,fragmentShader:bgFrag,uniforms:{uLoopProgress:uniform(0),uAspect:uniform(1),uBackgroundMode:uniform(0),uBackgroundMix:uniform(0),uBackgroundFrequency:uniform(2)}});
   this.mesh=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:meshVert,fragmentShader:meshFrag,toneMapped:false,side:T.DoubleSide,uniforms:{uLoopProgress:uniform(0),uDeform:uniform(0),uFresnelPower:uniform(2),uMotionMode:uniform(1),uMotionSecondary:uniform(2),uMotionBlend:uniform(0),uMotionCycles:uniform(1),uMotionFrequency:uniform(1),uMotionPhase:uniform(0),uSurfaceMode:uniform(0),uSurfaceAmount:uniform(0),uSurfaceFrequency:uniform(3)}});
+  const strataUniforms={u_engine:uniform(0),u_breedEngine:uniform(0),u_breedMode:uniform(0),u_breedEnabled:uniform(0),u_breedView:uniform(0),u_density:uniform(0),u_warp:uniform(0),u_twist:uniform(0),u_detail:uniform(0),u_symmetry:uniform(0),u_motion:uniform(0),u_offset:uniform(0),u_breedStrength:uniform(0),u_breedScale:uniform(0),u_breedAngle:uniform(0),u_breedPhase:uniform(0),u_breedCycles:uniform(0),u_breedDensity:uniform(0),u_breedWarp:uniform(0),u_breedTwist:uniform(0),u_breedDetail:uniform(0),u_breedSymmetry:uniform(0),u_breedMotion:uniform(0),u_strataLayers:uniform(0),u_strataCut:uniform(0),u_strataTilt:uniform(0),u_strataFold:uniform(0),u_strataDeposition:uniform(0),u_strataFault:uniform(0),u_strataFlow:uniform(0),u_strataSpin:uniform(0),u_strataSweep:uniform(0),u_strataSeed:uniform(0),u_strataGrowth:uniform(0),u_strataCompression:uniform(0),u_strataErosion:uniform(0),u_strataSlip:uniform(0),u_strataErodeLevel:uniform(0),u_strataTempo:uniform(0),uStrataZoom:uniform(0),uStrataRelief:uniform(0),uStrataSharpness:uniform(0),uStrataMix:uniform(0)};
+  this.strataBg=new T.ShaderMaterial({...fullscreen,fragmentShader:strataFull.replace('/* STRATA_MODULE */',strataModule),uniforms:{...strataUniforms,uLoopProgress:this.bg.uniforms.uLoopProgress,uAspect:this.bg.uniforms.uAspect}});
+  this.strataMesh=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:meshVert,fragmentShader:strataSkin.replace('/* STRATA_MODULE */',strataModule),toneMapped:false,side:T.DoubleSide,uniforms:{...this.mesh.uniforms,...strataUniforms}});
+  this.strataScene.add(new T.Mesh(this.quad,this.strataBg));
   this.post=new T.ShaderMaterial({...fullscreen,fragmentShader:postFrag,uniforms:{
    uSceneTex:uniform(this.target.texture),uResolution:uniform(new T.Vector2(1,1)),uPixelRatio:uniform(1),uLoopProgress:uniform(0),uTotalBoilFrames:uniform(90),
    uBlurRadius:uniform(0),uGrainScale:uniform(1),uPreDither:uniform(0),uPostGrain:uniform(0),uChromaSpread:uniform(0),uPaletteFreq:uniform(1),uPalettePhase:uniform(0),uPalette:uniform(Array.from({length:6},()=>new T.Vector3())),
@@ -91,7 +102,52 @@ export class Engine {
   try{return mutateGeometry(prepareMotionForm(root),p.geometrySeed,p.geometryVariation);}catch(error){disposeForm(root);throw error;}
  }
  private applyParams(){
-  const p=this.params,u=this.post.uniforms;
+  const p=this.params,u=this.post.uniforms,su=this.strataBg.uniforms;
+  su.u_engine.value=STRATA_FAMILIES.indexOf(p.strataA);
+  su.u_breedEngine.value=STRATA_FAMILIES.indexOf(p.strataB);
+  su.u_breedMode.value=STRATA_COUPLINGS.indexOf(p.strataCoupling);
+  su.u_breedEnabled.value=p.strataStrength>0?1:0;
+  su.u_breedView.value=0;
+  su.u_density.value=p.strataDensity;
+  su.u_warp.value=p.strataWarp;
+  su.u_twist.value=p.strataTwist;
+  su.u_detail.value=p.strataDetail;
+  su.u_symmetry.value=p.strataSymmetry;
+  su.u_motion.value=p.strataMotion;
+  su.u_offset.value=0;
+  su.u_breedStrength.value=p.strataStrength;
+  su.u_breedScale.value=p.strataBScale;
+  su.u_breedAngle.value=p.strataBAngle;
+  su.u_breedPhase.value=p.strataBPhase;
+  su.u_breedCycles.value=p.strataBCycles;
+  su.u_breedDensity.value=p.strataBDensity;
+  su.u_breedWarp.value=p.strataBWarp;
+  su.u_breedTwist.value=p.strataBTwist;
+  su.u_breedDetail.value=p.strataBDetail;
+  su.u_breedSymmetry.value=p.strataBSymmetry;
+  su.u_breedMotion.value=p.strataBMotion;
+  su.u_strataLayers.value=p.strataLayers;
+  su.u_strataCut.value=p.strataCut;
+  su.u_strataTilt.value=p.strataTilt;
+  su.u_strataFold.value=p.strataFold;
+  su.u_strataDeposition.value=p.strataDeposition;
+  su.u_strataFault.value=.75;
+  su.u_strataFlow.value=.65;
+  su.u_strataSpin.value=12;
+  su.u_strataSweep.value=.6;
+  su.u_strataSeed.value=p.strataSeed;
+  su.u_strataGrowth.value=p.strataGrowth;
+  su.u_strataCompression.value=p.strataCompression;
+  su.u_strataErosion.value=p.strataErosion;
+  su.u_strataSlip.value=p.strataSlip;
+  su.u_strataErodeLevel.value=2;
+  su.u_strataTempo.value=p.strataTempo;
+  su.uStrataZoom.value=p.strataZoom;
+  su.uStrataRelief.value=p.strataRelief;
+  su.uStrataSharpness.value=p.strataSharpness;
+  su.uStrataMix.value=p.strataMix;
+  const material=p.strataPlacement==='Strata Skin'?this.strataMesh:this.mesh;
+  this.form.traverse(o=>{if(o instanceof T.Mesh)o.material=material;});
   const mu=this.mesh.uniforms;
   mu.uDeform.value=p.deform;mu.uFresnelPower.value=p.fresnel;
   mu.uMotionMode.value=motionIndex(p.motionMode);mu.uMotionSecondary.value=motionIndex(p.motionSecondary);
@@ -126,7 +182,9 @@ export class Engine {
   this.post.uniforms.uPalettePhase.value=((p.phase+t*p.cycles)%1+1)%1;
   choreograph(this.form,t,p);
   this.renderer.setRenderTarget(this.target);this.renderer.clear(true,true,true);
-  this.renderer.render(this.bgScene,this.flatCamera);this.renderer.clearDepth();this.renderer.render(this.meshScene,this.camera);
+  const relief=p.strataPlacement==='Strata Relief'||p.strataPlacement==='Strata + Sculpture';
+  this.renderer.render(relief?this.strataScene:this.bgScene,this.flatCamera);
+  if(p.strataPlacement!=='Strata Relief'){this.renderer.clearDepth();this.renderer.render(this.meshScene,this.camera);}
   this.renderer.setRenderTarget(null);this.renderer.clear(true,true,true);this.renderer.render(this.postScene,this.flatCamera);
  }
  private tick=(now:number)=>{
@@ -155,6 +213,6 @@ export class Engine {
  dispose(){
   this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();
   this.canvas.removeEventListener('webglcontextlost',this.contextLost);
-  disposeForm(this.form);this.quad.dispose();this.bg.dispose();this.mesh.dispose();this.post.dispose();this.target.dispose();this.renderer.dispose();this.canvas.remove();
+  disposeForm(this.form);this.quad.dispose();this.bg.dispose();this.mesh.dispose();this.post.dispose();this.strataBg.dispose();this.strataMesh.dispose();this.target.dispose();this.renderer.dispose();this.canvas.remove();
  }
 }

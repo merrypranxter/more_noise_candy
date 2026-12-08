@@ -6,9 +6,10 @@ import { DEFORM_MODES,CHOREOGRAPHIES,type DeformMode,type Choreography } from '.
 import { PIGMENT_MODES,OPTICAL_MODES,SURFACE_MODES,BACKGROUND_MODES,type PigmentMode,type OpticalMode,type SurfaceMode,type BackgroundMode } from '../engine/Pigment';
 import { GROUPS,type Action,type Group,type Locks } from '../state/Randomize';
 import { MP4_SIZES,GIF_SIZES,type ExportFormat,type ExportOptions } from '../export/Recorder';
+import { STRATA_PLACEMENTS,STRATA_FAMILIES,STRATA_COUPLINGS,type StrataPlacement,type StrataFamily,type StrataCoupling } from '../engine/Strata';
 type Props={params:Params; update:(patch:Partial<Params>)=>void; hide:()=>void; reset:()=>void; png:()=>void; animate:(format:ExportFormat,options:ExportOptions)=>void;mp4Supported:boolean;cancelExport:()=>void; busy:boolean; progress:number; message:string;randomize:(a:Action)=>void;locks:Locks;toggleLock:(g:Group)=>void;undo:()=>void;redo:()=>void;canUndo:boolean;canRedo:boolean;saveRecipe:()=>void;loadRecipe:(file:File)=>void;storageOK:boolean};
 type NumericKey={ [K in keyof Params]: Params[K] extends number ? K : never }[keyof Params];
-const TABS=['Form','Motion','Palette','Airbrush','Optics','Random','Export'] as const;
+const TABS=['Form','Motion','Palette','Airbrush','Optics','Strata','Random','Export'] as const;
 export function ControlDeck({params:p,update,hide,reset,png,animate,mp4Supported,cancelExport,busy,progress,message,randomize,locks,toggleLock,undo,redo,canUndo,canRedo,saveRecipe,loadRecipe,storageOK}:Props){
  const recipeInput=useRef<HTMLInputElement>(null);
  const [mp4Size,setMp4Size]=useState<number>(1080),[gifSize,setGifSize]=useState<number>(540),[gifFPS,setGifFPS]=useState<10|20|25>(20);
@@ -16,7 +17,7 @@ export function ControlDeck({params:p,update,hide,reset,png,animate,mp4Supported
  const slider=(key:NumericKey,label:string,min:number,max:number,step:number=0.01):ReactNode=><label className="slider"><span>{label}<output>{Number(p[key].toFixed(2))}</output></span><input type="range" min={min} max={max} step={step} value={p[key]} onChange={e=>update({[key]:Number(e.currentTarget.value)})}/></label>;
  return <aside className="deck" aria-label="Studio controls">
   <header><div><div className="eyebrow">SCALAR / INK LAB · 01</div><h1>more noise candy<span>✳</span></h1></div><button onClick={hide} title="Hide controls (H)" aria-label="Hide controls">−</button></header>
-  <div className="quick-actions"><button className="surprise" disabled={busy} onClick={()=>randomize('Surprise Me')}>✳ Surprise Me</button><button disabled={busy||locks.Geometry} onClick={()=>randomize('Mutate')}>Mutate</button><button disabled={busy||!canUndo} onClick={undo} aria-label="Undo">↶</button><button disabled={busy||!canRedo} onClick={redo} aria-label="Redo">↷</button></div>
+  <div className="quick-actions"><button className="surprise" disabled={busy} onClick={()=>randomize('Surprise Me')}>✳ Surprise Me</button><button disabled={busy||(p.strataPlacement==='Strata Relief'?locks.Strata:locks.Geometry)} onClick={()=>randomize('Mutate')}>Mutate</button><button disabled={busy||!canUndo} onClick={undo} aria-label="Undo">↶</button><button disabled={busy||!canRedo} onClick={redo} aria-label="Redo">↷</button></div>
   <nav aria-label="Control sections">{TABS.map(t=><button key={t} aria-pressed={tab===t} className={tab===t?'selected':''} onClick={()=>setTab(t)}>{t}</button>)}</nav>
   <fieldset disabled={busy} className="controls">
    {tab==='Form'&&<>
@@ -64,8 +65,23 @@ export function ControlDeck({params:p,update,hide,reset,png,animate,mp4Supported
     {slider('backgroundMix','Atmosphere blend',0,1)}{slider('backgroundFrequency','Atmosphere scale',.5,6,.1)}
     <button onClick={()=>update({opticalMode:'Radial Dispersion',opticalMix:0,opticalAngle:0,opticalFrequency:3,surfaceMode:'Plain Scalar',surfaceAmount:0,surfaceFrequency:3,backgroundMode:'Original Atmosphere',backgroundMix:0,backgroundFrequency:2})}>Original optical field</button>
    </>}
+   {tab==='Strata'&&<>
+    <label className="select">Expression<select value={p.strataPlacement} onChange={e=>update({strataPlacement:e.currentTarget.value as StrataPlacement})}>{STRATA_PLACEMENTS.map(x=><option key={x}>{x}</option>)}</select></label>
+    <p className="note">Relief: full-screen optical carving. Skin: object-space strata on actual sculptures. + Sculpture: original sculpture against a strata field.</p>
+    <div className="buttons"><button disabled={locks.Strata} onClick={()=>randomize('Random Strata')}>Random strata</button><button disabled={locks.Strata} onClick={()=>randomize('Breed Strata')}>Breed offspring</button></div>
+    <label className="select">Parent A<select value={p.strataA} onChange={e=>update({strataA:e.currentTarget.value as StrataFamily})}>{STRATA_FAMILIES.map(x=><option key={x}>{x}</option>)}</select></label>
+    <label className="select">Parent B<select value={p.strataB} onChange={e=>update({strataB:e.currentTarget.value as StrataFamily})}>{STRATA_FAMILIES.map(x=><option key={x}>{x}</option>)}</select></label>
+    <label className="select">Coupling operator<select value={p.strataCoupling} onChange={e=>update({strataCoupling:e.currentTarget.value as StrataCoupling})}>{STRATA_COUPLINGS.map(x=><option key={x}>{x}</option>)}</select></label>
+    {slider('strataStrength','Breed strength',0,2,0.05)}
+    <div className="buttons"><button onClick={()=>update({strataStrength:0})}>Solo A</button><button onClick={()=>update({strataA:p.strataB,strataB:p.strataA,strataDensity:p.strataBDensity,strataBDensity:p.strataDensity,strataWarp:p.strataBWarp,strataBWarp:p.strataWarp,strataTwist:p.strataBTwist,strataBTwist:p.strataTwist,strataDetail:p.strataBDetail,strataBDetail:p.strataDetail,strataSymmetry:p.strataBSymmetry,strataBSymmetry:p.strataSymmetry,strataMotion:p.strataBMotion,strataBMotion:p.strataMotion})}>Swap parents</button></div>
+    {slider('strataZoom','Field scale',0.4,2,0.05)}{slider('strataRelief','Optical relief',0,2,0.05)}{slider('strataSharpness','Strata edge definition',0,1,0.05)}{slider('strataMix','Skin blend',0,1,0.05)}
+    <details><summary>Parent A genes</summary>{slider('strataDensity','Density',3,24,0.05)}{slider('strataWarp','Warp',0,3,0.05)}{slider('strataTwist','Twist',0,5,0.05)}{slider('strataDetail','Detail',0,2,0.05)}{slider('strataSymmetry','Symmetry',2,14,0.05)}{slider('strataMotion','Motion',0,2,0.05)}</details>
+    <details><summary>Parent B genes</summary>{slider('strataBDensity','Density',3,24,0.05)}{slider('strataBWarp','Warp',0,3,0.05)}{slider('strataBTwist','Twist',0,5,0.05)}{slider('strataBDetail','Detail',0,2,0.05)}{slider('strataBSymmetry','Symmetry',2,14,0.05)}{slider('strataBMotion','Motion',0,2,0.05)}{slider('strataBScale','Scale',0.3,3,0.05)}{slider('strataBAngle','Angle',-180,180,1)}{slider('strataBPhase','Phase',0,6.28318530718,0.05)}{slider('strataBCycles','Tempo',1,4,1)}</details>
+    <details><summary>Living Fordite genes</summary>{slider('strataLayers','Layers',4,38,1)}{slider('strataFold','Fold',0,3,0.05)}{slider('strataDeposition','Deposition',0,2,0.05)}{slider('strataCut','Cut depth',-2,2,0.05)}{slider('strataTilt','Tilt',-1,1,0.05)}{slider('strataGrowth','Growth',0,2,0.05)}{slider('strataCompression','Compression',0,1,0.05)}{slider('strataErosion','Erosion',0,2,0.05)}{slider('strataSlip','Slip',0,2,0.05)}{slider('strataTempo','Material tempo',1,4,1)}{slider('strataSeed','Seed',0,1000,1)}</details>
+    <button onClick={()=>update({strataPlacement:'Sculpture'})}>Return to original sculpture</button>
+   </>}
    {tab==='Random'&&<>
-    <p className="note">Locks protect categories from randomization, not manual editing. Mutate stays in the current sculpture family and preserves its visual treatment.</p>
+    <p className="note">Locks protect categories from randomization, not manual editing. Mutate changes anatomy, or breeds the current Strata Relief. Surprise Me preserves the selected expression.</p>
     <div className="lock-grid">{GROUPS.map(g=><label key={g}><input type="checkbox" checked={locks[g]} onChange={()=>toggleLock(g)}/>{g}</label>)}</div>
     <div className="buttons"><button onClick={()=>randomize('Surprise Me')}>Surprise Me</button><button disabled={locks.Geometry} onClick={()=>randomize('Mutate')}>Mutate anatomy</button></div>
     <div className="buttons"><button disabled={locks.Geometry} onClick={()=>randomize('Random Geometry')}>Random geometry</button><button disabled={locks.Palette} onClick={()=>randomize('Shuffle Colors')}>Shuffle colors</button></div>

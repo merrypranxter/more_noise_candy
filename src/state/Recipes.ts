@@ -3,6 +3,7 @@ import { PALETTES,type SixStops } from '../engine/Palettes';
 import { DEFORM_MODES,CHOREOGRAPHIES } from '../engine/Motion';
 import { PIGMENT_MODES,OPTICAL_MODES,SURFACE_MODES,BACKGROUND_MODES } from '../engine/Pigment';
 import { emptyLocks,GROUPS,type Locks } from './Randomize';
+import { STRATA_PLACEMENTS,STRATA_FAMILIES,STRATA_COUPLINGS } from '../engine/Strata';
 export const STORAGE_KEY='more-noise-candy:studio:v1';
 export type NumericKey={ [K in keyof Params]: Params[K] extends number ? K : never }[keyof Params];
 const limits:Record<NumericKey,[number,number,boolean?]>={
@@ -12,7 +13,8 @@ const limits:Record<NumericKey,[number,number,boolean?]>={
  blur:[0,48],preDither:[0,.3],grain:[0,.5],grainScale:[.5,4],grainFPS:[6,30,true],chroma:[0,8],fresnel:[.25,6],
  pigmentMix:[0,1],diffusionMix:[0,1],pigmentClump:[0,1],pigmentAnisotropy:[0,1],
  opticalMix:[0,1],opticalAngle:[0,1],opticalFrequency:[.5,12],surfaceAmount:[0,1],surfaceFrequency:[.5,10],
- backgroundMix:[0,1],backgroundFrequency:[.5,6],saturation:[0,1.8],contrast:[.5,1.7],brightness:[-.25,.25]
+ backgroundMix:[0,1],backgroundFrequency:[.5,6],saturation:[0,1.8],contrast:[.5,1.7],brightness:[-.25,.25],
+ strataDensity:[3,24],strataWarp:[0,3],strataTwist:[0,5],strataDetail:[0,2],strataSymmetry:[2,14],strataMotion:[0,2],strataBDensity:[3,24],strataBWarp:[0,3],strataBTwist:[0,5],strataBDetail:[0,2],strataBSymmetry:[2,14],strataBMotion:[0,2],strataStrength:[0,2],strataBScale:[0.3,3],strataBAngle:[-180,180],strataBPhase:[0,6.28318530718],strataBCycles:[1,4,true],strataLayers:[4,38,true],strataZoom:[0.4,2],strataRelief:[0,2],strataSharpness:[0,1],strataMix:[0,1],strataFold:[0,3],strataDeposition:[0,2],strataCut:[-2,2],strataTilt:[-1,1],strataGrowth:[0,2],strataCompression:[0,1],strataErosion:[0,2],strataSlip:[0,2],strataSeed:[0,1000,true],strataTempo:[1,4,true]
 };
 function object(v:unknown):Record<string,unknown>{
  if(!v||typeof v!=='object'||Array.isArray(v))throw new Error('Invalid recipe object.');
@@ -32,6 +34,7 @@ export function validateParams(value:unknown):Params{
  p.choreography=choice(v.choreography,CHOREOGRAPHIES,p.choreography);
  p.pigmentMode=choice(v.pigmentMode,PIGMENT_MODES,p.pigmentMode);p.opticalMode=choice(v.opticalMode,OPTICAL_MODES,p.opticalMode);
  p.surfaceMode=choice(v.surfaceMode,SURFACE_MODES,p.surfaceMode);p.backgroundMode=choice(v.backgroundMode,BACKGROUND_MODES,p.backgroundMode);
+ p.strataPlacement=choice(v.strataPlacement,STRATA_PLACEMENTS,p.strataPlacement);p.strataA=choice(v.strataA,STRATA_FAMILIES,p.strataA);p.strataB=choice(v.strataB,STRATA_FAMILIES,p.strataB);p.strataCoupling=choice(v.strataCoupling,STRATA_COUPLINGS,p.strataCoupling);
  if(typeof v.playing==='boolean')p.playing=v.playing;
  if(Array.isArray(v.stops)&&v.stops.length===6&&v.stops.every(x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)))p.stops=[...v.stops] as SixStops;
  else if(p.palette>=0)p.stops=[...PALETTES[p.palette].stops];
