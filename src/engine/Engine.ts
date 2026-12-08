@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { createForm,disposeForm } from './Forms';
 import { isHybridForm } from './HybridForms';
+import { mutateGeometry } from './GeometryGenes';
 import { prepareMotionForm,motionIndex,choreograph } from './Motion';
 import { PIGMENT_MODES,OPTICAL_MODES,SURFACE_MODES,BACKGROUND_MODES } from './Pigment';
 import type { Params } from '../state/params';
@@ -76,7 +77,7 @@ export class Engine {
  get progress(){return this.phase;}
  setParams(next:Params){
   const old=this.params;
-  const changed=old.form!==next.form||(isHybridForm(next.form)&&(old.hybridSeed!==next.hybridSeed||old.hybridStrength!==next.hybridStrength));
+  const changed=old.form!==next.form||old.geometrySeed!==next.geometrySeed||(next.geometrySeed!==0&&old.geometryVariation!==next.geometryVariation)||(isHybridForm(next.form)&&(old.hybridSeed!==next.hybridSeed||old.hybridStrength!==next.hybridStrength));
   if(changed){
    const candidate=this.buildForm(next);
    const previous=this.form;this.form=candidate;this.meshScene.add(candidate);this.meshScene.remove(previous);disposeForm(previous);
@@ -87,7 +88,7 @@ export class Engine {
  }
  private buildForm(p:Params):T.Group{
   const root=createForm(p.form,this.mesh,p.hybridSeed,p.hybridStrength);
-  try{return prepareMotionForm(root);}catch(error){disposeForm(root);throw error;}
+  try{return mutateGeometry(prepareMotionForm(root),p.geometrySeed,p.geometryVariation);}catch(error){disposeForm(root);throw error;}
  }
  private applyParams(){
   const p=this.params,u=this.post.uniforms;

@@ -6,7 +6,7 @@ export type FormName = typeof FORMS[number];
 export const ASPECTS = ['1:1','9:16','16:9','Full'] as const;
 export type Aspect = typeof ASPECTS[number];
 export interface Params {
- form: FormName; hybridSeed:number; hybridStrength:number; deform:number; turns:number; duration:number; playing:boolean;
+ form: FormName; geometrySeed:number; geometryVariation:number; hybridSeed:number; hybridStrength:number; deform:number; turns:number; duration:number; playing:boolean;
  motionMode:DeformMode; motionSecondary:DeformMode; motionBlend:number; motionCycles:number; motionFrequency:number; motionPhase:number;
  choreography:Choreography; choreographyAmount:number;
  palette:number; stops:SixStops; frequency:number; phase:number; cycles:number;
@@ -19,7 +19,7 @@ export interface Params {
  aspect:Aspect;
 }
 export const DEFAULTS:Params = {
- form:FORMS[0],hybridSeed:0,hybridStrength:.5,deform:0.65,turns:1,duration:6,playing:true,
+ form:FORMS[0],geometrySeed:0,geometryVariation:.65,hybridSeed:0,hybridStrength:.5,deform:0.65,turns:1,duration:6,playing:true,
  motionMode:'Original Drift',motionSecondary:'Organic Breathing',motionBlend:0,motionCycles:1,motionFrequency:1,motionPhase:0,
  choreography:'Original Orbit',choreographyAmount:1,
  palette:0,stops:[...PALETTES[0].stops],frequency:1.34,phase:0.68,cycles:0,

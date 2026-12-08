@@ -4,3 +4,5 @@
 
 .deck nav{grid-template-columns:repeat(3,minmax(0,1fr));}.deck nav button{padding:6px 3px;}
 @media(min-width:651px){.deck nav{grid-template-columns:repeat(6,minmax(0,1fr));}.deck nav button{font-size:10px;}}
+
+.quick-actions{display:grid;grid-template-columns:2fr 1.2fr .6fr .6fr;gap:4px}.quick-actions button{font-size:12px;padding:7px 3px;min-width:0;min-height:34px}.quick-actions .surprise{background:#f5cae4;color:#211025;font-weight:800}.lock-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.lock-grid label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:7px;font-size:12px}.lock-grid input{accent-color:#e99cce}.deck nav{display:flex;overflow-x:auto;flex-shrink:0;scrollbar-width:thin}.deck nav button{flex:1 0 auto;min-width:44px;padding:6px 5px}.deck .controls{min-height:0}

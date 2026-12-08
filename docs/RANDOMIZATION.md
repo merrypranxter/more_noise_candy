@@ -1,0 +1,10 @@
+# Batch 08 — randomization and studio state
+
+- Always-visible Surprise Me, Mutate, Undo and Redo.
+- Surprise Me samples all six unlocked creative categories, deliberately avoids the current geometry and palette, and preserves aspect, duration and playback state.
+- Mutate stays in the current family, makes a substantial seeded spatial anatomy change, and changes hybrid genes when applicable. It preserves palette, motion, pigment, optics and atmosphere exactly. This is a smooth static deformation, not new topology for non-hybrid families.
+- Independent geometry, palette, motion, pigment, optics and atmosphere randomizers. Shuffle Colors selects from all 17 palettes; Shuffle Stops permutes existing six colors; Reverse Stops reverses them. Locks apply to randomization only, not manual edits or explicit recipe loading/reset.
+- Seeded anatomy deformation is calculated at selection time after common-space preparation, with finite-difference normal transport. Original anatomy restores zero seed. Candidate generation remains transactional.
+- 64-step in-memory undo/redo, quick repeated edits coalesce over 420 ms, random actions remain separate. Explicit confirmed reset is undoable. History is not persisted.
+- LocalStorage autosave/restoration of recipe and locks, validated and bounded JSON recipe import/export. Restores settings, not exact playback phase; no external storage or credentials. If restored geometry fails, use a fresh recipe instead.
+- No new dependencies, renderer shader changes, deployment, or SHAPESHIFT writes. Actual browser build, random visual diversity, localStorage and performance need verification after the deployment freeze. Extreme geometry can self-intersect; seeds describe a finite spatial transform, not a promise of unique appearances. Shared library source selection remains future work.
