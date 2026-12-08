@@ -2,6 +2,7 @@ import * as T from 'three';
 import { createForm,disposeForm } from './Forms';
 import { isHybridForm } from './HybridForms';
 import { prepareMotionForm,motionIndex,choreograph } from './Motion';
+import { PIGMENT_MODES,OPTICAL_MODES,SURFACE_MODES,BACKGROUND_MODES } from './Pigment';
 import type { Params } from '../state/params';
 import fullVert from '../shaders/fullscreen.vert.glsl?raw';
 import bgFrag from '../shaders/scalarBg.frag.glsl?raw';
@@ -47,11 +48,14 @@ export class Engine {
   this.target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,format:T.RGBAFormat,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true,stencilBuffer:false,generateMipmaps:false});
   this.target.texture.colorSpace=T.NoColorSpace;
   const fullscreen: T.ShaderMaterialParameters={glslVersion:T.GLSL3,vertexShader:fullVert,depthTest:false,depthWrite:false,toneMapped:false,blending:T.NoBlending};
-  this.bg=new T.ShaderMaterial({...fullscreen,fragmentShader:bgFrag,uniforms:{uLoopProgress:uniform(0),uAspect:uniform(1)}});
-  this.mesh=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:meshVert,fragmentShader:meshFrag,toneMapped:false,side:T.DoubleSide,uniforms:{uLoopProgress:uniform(0),uDeform:uniform(0),uFresnelPower:uniform(2),uMotionMode:uniform(1),uMotionSecondary:uniform(2),uMotionBlend:uniform(0),uMotionCycles:uniform(1),uMotionFrequency:uniform(1),uMotionPhase:uniform(0)}});
+  this.bg=new T.ShaderMaterial({...fullscreen,fragmentShader:bgFrag,uniforms:{uLoopProgress:uniform(0),uAspect:uniform(1),uBackgroundMode:uniform(0),uBackgroundMix:uniform(0),uBackgroundFrequency:uniform(2)}});
+  this.mesh=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:meshVert,fragmentShader:meshFrag,toneMapped:false,side:T.DoubleSide,uniforms:{uLoopProgress:uniform(0),uDeform:uniform(0),uFresnelPower:uniform(2),uMotionMode:uniform(1),uMotionSecondary:uniform(2),uMotionBlend:uniform(0),uMotionCycles:uniform(1),uMotionFrequency:uniform(1),uMotionPhase:uniform(0),uSurfaceMode:uniform(0),uSurfaceAmount:uniform(0),uSurfaceFrequency:uniform(3)}});
   this.post=new T.ShaderMaterial({...fullscreen,fragmentShader:postFrag,uniforms:{
    uSceneTex:uniform(this.target.texture),uResolution:uniform(new T.Vector2(1,1)),uPixelRatio:uniform(1),uLoopProgress:uniform(0),uTotalBoilFrames:uniform(90),
-   uBlurRadius:uniform(0),uGrainScale:uniform(1),uPreDither:uniform(0),uPostGrain:uniform(0),uChromaSpread:uniform(0),uPaletteFreq:uniform(1),uPalettePhase:uniform(0),uPalette:uniform(Array.from({length:6},()=>new T.Vector3()))
+   uBlurRadius:uniform(0),uGrainScale:uniform(1),uPreDither:uniform(0),uPostGrain:uniform(0),uChromaSpread:uniform(0),uPaletteFreq:uniform(1),uPalettePhase:uniform(0),uPalette:uniform(Array.from({length:6},()=>new T.Vector3())),
+   uPigmentMode:uniform(0),uPigmentMix:uniform(0),uDiffusionMix:uniform(.82),uPigmentClump:uniform(.6),uPigmentAnisotropy:uniform(0),
+   uOpticalMode:uniform(0),uOpticalMix:uniform(0),uOpticalAngle:uniform(0),uOpticalFrequency:uniform(3),
+   uSaturation:uniform(1),uContrast:uniform(1),uBrightness:uniform(0)
   }});
   this.bgScene.add(new T.Mesh(this.quad,this.bg));this.postScene.add(new T.Mesh(this.quad,this.post));
   this.form=this.buildForm(params);this.meshScene.add(this.form);
@@ -93,6 +97,11 @@ export class Engine {
   mu.uMotionBlend.value=p.motionBlend;mu.uMotionCycles.value=Math.round(p.motionCycles);mu.uMotionFrequency.value=p.motionFrequency;mu.uMotionPhase.value=p.motionPhase;
   u.uTotalBoilFrames.value=Math.max(1,Math.round(p.duration*p.grainFPS));
   u.uBlurRadius.value=p.blur;u.uGrainScale.value=p.grainScale;u.uPreDither.value=p.preDither;u.uPostGrain.value=p.grain;u.uChromaSpread.value=p.chroma;u.uPaletteFreq.value=p.frequency;
+  mu.uSurfaceMode.value=SURFACE_MODES.indexOf(p.surfaceMode);mu.uSurfaceAmount.value=p.surfaceAmount;mu.uSurfaceFrequency.value=p.surfaceFrequency;
+  const bu=this.bg.uniforms;bu.uBackgroundMode.value=BACKGROUND_MODES.indexOf(p.backgroundMode);bu.uBackgroundMix.value=p.backgroundMix;bu.uBackgroundFrequency.value=p.backgroundFrequency;
+  u.uPigmentMode.value=PIGMENT_MODES.indexOf(p.pigmentMode);u.uPigmentMix.value=p.pigmentMix;u.uDiffusionMix.value=p.diffusionMix;u.uPigmentClump.value=p.pigmentClump;u.uPigmentAnisotropy.value=p.pigmentAnisotropy;
+  u.uOpticalMode.value=OPTICAL_MODES.indexOf(p.opticalMode);u.uOpticalMix.value=p.opticalMix;u.uOpticalAngle.value=p.opticalAngle;u.uOpticalFrequency.value=p.opticalFrequency;
+  u.uSaturation.value=p.saturation;u.uContrast.value=p.contrast;u.uBrightness.value=p.brightness;
   const colors=u.uPalette.value as T.Vector3[];
   p.stops.forEach((hex,i)=>{const n=parseInt(hex.slice(1),16);colors[i].set(((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255);});
  }

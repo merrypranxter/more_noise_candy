@@ -3,9 +3,10 @@ import { ASPECTS, FORMS, type Params, type Aspect, type FormName } from '../stat
 import { PALETTES, type SixStops } from '../engine/Palettes';
 import { isHybridForm } from '../engine/HybridForms';
 import { DEFORM_MODES,CHOREOGRAPHIES,type DeformMode,type Choreography } from '../engine/Motion';
+import { PIGMENT_MODES,OPTICAL_MODES,SURFACE_MODES,BACKGROUND_MODES,type PigmentMode,type OpticalMode,type SurfaceMode,type BackgroundMode } from '../engine/Pigment';
 type Props={params:Params; update:(patch:Partial<Params>)=>void; hide:()=>void; reset:()=>void; png:()=>void; webm:()=>void; supported:boolean; busy:boolean; progress:number; message:string};
 type NumericKey={ [K in keyof Params]: Params[K] extends number ? K : never }[keyof Params];
-const TABS=['Form','Motion','Palette','Airbrush','Export'] as const;
+const TABS=['Form','Motion','Palette','Airbrush','Optics','Export'] as const;
 export function ControlDeck({params:p,update,hide,reset,png,webm,supported,busy,progress,message}:Props){
  const [tab,setTab]=useState<typeof TABS[number]>('Form');
  const slider=(key:NumericKey,label:string,min:number,max:number,step:number=0.01):ReactNode=><label className="slider"><span>{label}<output>{Number(p[key].toFixed(2))}</output></span><input type="range" min={min} max={max} step={step} value={p[key]} onChange={e=>update({[key]:Number(e.currentTarget.value)})}/></label>;
@@ -35,9 +36,22 @@ export function ControlDeck({params:p,update,hide,reset,png,webm,supported,busy,
     <label className="select">Ink recipe<select value={p.palette} onChange={e=>{const i=Number(e.currentTarget.value);if(i>=0)update({palette:i,stops:[...PALETTES[i].stops]});}}>{PALETTES.map((a,i)=><option value={i} key={a.name}>{a.name}</option>)}<option value={-1}>Custom ink</option></select></label>
     <div className="swatches">{p.stops.map((hex,i)=><label key={i} title={hex}><input type="color" aria-label={'Color stop '+(i+1)} value={hex} onChange={e=>{const stops=[...p.stops] as SixStops;stops[i]=e.currentTarget.value;update({stops,palette:-1});}}/><small>{i+1}</small></label>)}</div>
     {slider('frequency','Palette frequency',.4,3)}{slider('phase','Phase offset',0,1)}{slider('cycles','Color cycles / loop',-4,4,1)}
+    {slider('saturation','Saturation',0,1.8,.02)}{slider('contrast','Contrast',.5,1.7,.02)}{slider('brightness','Brightness',-.25,.25,.01)}
+    <button onClick={()=>update({saturation:1,contrast:1,brightness:0})}>Reset color grade</button>
    </>}
    {tab==='Airbrush'&&<>
+    <label className="select">Pigment texture<select value={p.pigmentMode} onChange={e=>{const mode=e.currentTarget.value as PigmentMode;update({pigmentMode:mode,pigmentMix:mode==='Original Powder'?0:(p.pigmentMix||.75)});}}>{PIGMENT_MODES.map(x=><option key={x}>{x}</option>)}</select></label>
+    {slider('pigmentMix','Texture blend',0,1)}{slider('pigmentClump','Particle clustering',0,1)}{slider('pigmentAnisotropy','Directional spray',0,1)}{slider('diffusionMix','Soft / crisp blend',0,1)}
     {slider('blur','Diffusion radius',0,48,.5)}{slider('preDither','Pre-LUT stipple',0,.3,.005)}{slider('grain','Emulsion grain',0,.5,.005)}{slider('grainScale','Grain scale',.5,4,.1)}{slider('grainFPS','Grain boil FPS',6,30,1)}{slider('chroma','Chroma spread',0,8,.1)}{slider('fresnel','Fresnel power',.25,6,.05)}
+   </>}
+   {tab==='Optics'&&<>
+    <label className="select">Optical dispersion<select value={p.opticalMode} onChange={e=>{const mode=e.currentTarget.value as OpticalMode;update({opticalMode:mode,opticalMix:mode==='Radial Dispersion'?0:(p.opticalMix||.75)});}}>{OPTICAL_MODES.map(x=><option key={x}>{x}</option>)}</select></label>
+    {slider('opticalMix','Optical blend',0,1)}{slider('chroma','Spectral separation',0,8,.1)}{slider('opticalAngle','Prism / spray angle',0,1)}{slider('opticalFrequency','Optical frequency',.5,12,.1)}
+    <label className="select">Sculpture ink field<select value={p.surfaceMode} onChange={e=>{const mode=e.currentTarget.value as SurfaceMode;update({surfaceMode:mode,surfaceAmount:mode==='Plain Scalar'?0:(p.surfaceAmount||.65)});}}>{SURFACE_MODES.map(x=><option key={x}>{x}</option>)}</select></label>
+    {slider('surfaceAmount','Surface field strength',0,1)}{slider('surfaceFrequency','Surface scale',.5,10,.1)}
+    <label className="select">Atmospheric field<select value={p.backgroundMode} onChange={e=>{const mode=e.currentTarget.value as BackgroundMode;update({backgroundMode:mode,backgroundMix:mode==='Original Atmosphere'?0:(p.backgroundMix||.8)});}}>{BACKGROUND_MODES.map(x=><option key={x}>{x}</option>)}</select></label>
+    {slider('backgroundMix','Atmosphere blend',0,1)}{slider('backgroundFrequency','Atmosphere scale',.5,6,.1)}
+    <button onClick={()=>update({opticalMode:'Radial Dispersion',opticalMix:0,opticalAngle:0,opticalFrequency:3,surfaceMode:'Plain Scalar',surfaceAmount:0,surfaceFrequency:3,backgroundMode:'Original Atmosphere',backgroundMix:0,backgroundFrequency:2})}>Original optical field</button>
    </>}
    {tab==='Export'&&<>
     <label className="select">Canvas aspect<select value={p.aspect} onChange={e=>update({aspect:e.currentTarget.value as Aspect})}>{ASPECTS.map(a=><option key={a}>{a}</option>)}</select></label>

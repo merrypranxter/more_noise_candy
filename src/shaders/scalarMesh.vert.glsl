@@ -8,6 +8,7 @@ uniform float uMotionFrequency;
 uniform float uMotionPhase;
 out vec3 vView;
 out vec3 vNormal;
+out vec3 vObject;
 const float TAU=6.28318530718;
 
 vec2 rotatePlane(vec2 p,float a){
@@ -82,6 +83,7 @@ void main(){
  vec3 c=cross(tn,bn);
  vec3 wn=dot(c,c)>1e-16?normalize(c):n;
  vec4 mv=modelViewMatrix*vec4(p,1.);
+ vObject=position;
  vView=mv.xyz;vNormal=normalize(normalMatrix*wn);
  gl_Position=projectionMatrix*mv;
 }
