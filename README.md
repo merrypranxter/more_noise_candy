@@ -15,6 +15,6 @@ The first pass draws a living radial scalar background, then an unlit procedural
 
 All time dependence uses normalized loop progress. Rotation and palette cycling use integer turns. The boil count is rounded to duration times grain FPS. The camera fits the chosen canvas aspect. Preview DPR is capped at 2 and about 2.2 million pixels to protect mobile GPUs.
 
-PNG captures the canvas alone. WebM uses MediaRecorder when the browser supports WebM, requests frames at 30fps across one exact mathematical cycle and rejects obvious timing overruns or backgrounding. MediaRecorder timestamps and frame delivery are controlled by the browser, so encoded frame count/duration are not guaranteed; PNG remains available on browsers without WebM support. Export uses the current canvas dimensions.
+PNG captures the preview canvas alone. MP4 and GIF render exactly one configured cycle frame by frame at selectable output sizes, independent of preview resolution. MP4 uses WebCodecs H.264 with explicit 30 fps timestamps and fast-start MP4 muxing; GIF uses per-frame color quantization and infinite repeat. No WebM fallback. Device codec support, encoded timing and mobile memory require verification. See [export notes](docs/EXPORT.md).
 
 H hides or reveals the deck. No RGB lighting, PBR materials, or postprocessing framework.

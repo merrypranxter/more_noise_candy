@@ -5,7 +5,7 @@ import { freshParams,type Params } from './state/params';
 import { randomPatch,newSeed,type Action,type Group } from './state/Randomize';
 import { cloneParams,sameParams,restoreSession,saveSession,downloadRecipe,decodeRecipe } from './state/Recipes';
 import { ControlDeck } from './ui/ControlDeck';
-import { recordLoop,snapshot,webmType } from './export/Recorder';
+import { exportLoop,snapshot,mp4Available,type ExportFormat,type ExportOptions } from './export/Recorder';
 import './style.css';
 const HISTORY_LIMIT=64;
 function App(){
@@ -18,7 +18,7 @@ function App(){
  const [historyVersion,bumpHistory]=useState(0);
  const undoStack=useRef<Params[]>([]),redoStack=useRef<Params[]>([]);
  const lastEdit=useRef({key:'',at:0});
- const busyRef=useRef(false);
+ const busyRef=useRef(false),exportAbort=useRef<AbortController|null>(null);
  useEffect(()=>{
   if(!host.current)return;
   try{
@@ -27,7 +27,7 @@ function App(){
     try{engine.current.setParams(current.current);}catch(e){current.current=initial;setParams(initial);setMessage('Saved recipe could not be restored: '+String(e));}
    }
   }catch(e){setError(String(e));}
-  return ()=>{engine.current?.dispose();engine.current=null;};
+  return ()=>{exportAbort.current?.abort();engine.current?.dispose();engine.current=null;};
  },[]);
  useEffect(()=>{const timer=window.setTimeout(()=>setStorageOK(saveSession(params,locks)),180);
   const flush=()=>{saveSession(current.current,locks);};
@@ -71,16 +71,17 @@ function App(){
   try{if(file.size>200000)throw new Error('Recipe exceeds 200 KB.');const next=decodeRecipe(await file.text());if(!busyRef.current)update(next,true);}catch(e){setMessage(String(e));}
  }
  async function png(){if(!engine.current||busyRef.current)return;try{await snapshot(engine.current);setMessage('PNG download requested.');}catch(e){setMessage(String(e));}}
- async function webm(){
+ async function animate(format:ExportFormat,options:ExportOptions){
   if(!engine.current||busyRef.current)return;
-  busyRef.current=true;setBusy(true);setProgress(0);setMessage('Recording one cycle…');
-  try{await recordLoop(engine.current,current.current.duration,setProgress);setMessage('WebM download requested.');}
+  const controller=new AbortController();exportAbort.current=controller;
+  busyRef.current=true;setBusy(true);setProgress(0);setMessage('Encoding one '+current.current.duration+'-second '+format.toUpperCase()+' loop…');
+  try{await exportLoop(engine.current,format,current.current.duration,options,setProgress,controller.signal);setMessage(format.toUpperCase()+' download requested.');}
   catch(e){setMessage(String(e));}
-  finally{busyRef.current=false;setBusy(false);}
+  finally{exportAbort.current=null;busyRef.current=false;setBusy(false);}
  }
  return <main><div ref={host} className="viewport" aria-label="Generative art canvas"/>
  {error&&<div className="error" role="alert"><strong>Renderer unavailable</strong><pre>{error}</pre><button onClick={()=>location.reload()}>Reload</button></div>}
- {!hidden?<ControlDeck params={params} update={update} hide={()=>setHidden(true)} reset={()=>{if(window.confirm('Start a new design and reset the current recipe?'))update(freshParams(),true);}} png={png} webm={webm} supported={!!webmType()} busy={busy} progress={progress} message={message} randomize={randomize} locks={locks} toggleLock={toggleLock} undo={()=>history('undo')} redo={()=>history('redo')} canUndo={historyVersion>=0&&undoStack.current.length>0} canRedo={redoStack.current.length>0} saveRecipe={()=>downloadRecipe(current.current)} loadRecipe={load} storageOK={storageOK}/>:<button className="reveal" onClick={()=>setHidden(false)} aria-label="Show studio controls">✳ Studio{busy?' · REC':''}</button>}
+ {!hidden?<ControlDeck params={params} update={update} hide={()=>setHidden(true)} reset={()=>{if(window.confirm('Start a new design and reset the current recipe?'))update(freshParams(),true);}} png={png} animate={animate} mp4Supported={mp4Available()} cancelExport={()=>exportAbort.current?.abort()} busy={busy} progress={progress} message={message} randomize={randomize} locks={locks} toggleLock={toggleLock} undo={()=>history('undo')} redo={()=>history('redo')} canUndo={historyVersion>=0&&undoStack.current.length>0} canRedo={redoStack.current.length>0} saveRecipe={()=>downloadRecipe(current.current)} loadRecipe={load} storageOK={storageOK}/>:<button className="reveal" onClick={()=>setHidden(false)} aria-label="Show studio controls">✳ Studio{busy?' · REC':''}</button>}
  </main>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);

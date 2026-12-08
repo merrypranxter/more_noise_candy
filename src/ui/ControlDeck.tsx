@@ -5,11 +5,13 @@ import { isHybridForm } from '../engine/HybridForms';
 import { DEFORM_MODES,CHOREOGRAPHIES,type DeformMode,type Choreography } from '../engine/Motion';
 import { PIGMENT_MODES,OPTICAL_MODES,SURFACE_MODES,BACKGROUND_MODES,type PigmentMode,type OpticalMode,type SurfaceMode,type BackgroundMode } from '../engine/Pigment';
 import { GROUPS,type Action,type Group,type Locks } from '../state/Randomize';
-type Props={params:Params; update:(patch:Partial<Params>)=>void; hide:()=>void; reset:()=>void; png:()=>void; webm:()=>void; supported:boolean; busy:boolean; progress:number; message:string;randomize:(a:Action)=>void;locks:Locks;toggleLock:(g:Group)=>void;undo:()=>void;redo:()=>void;canUndo:boolean;canRedo:boolean;saveRecipe:()=>void;loadRecipe:(file:File)=>void;storageOK:boolean};
+import { MP4_SIZES,GIF_SIZES,type ExportFormat,type ExportOptions } from '../export/Recorder';
+type Props={params:Params; update:(patch:Partial<Params>)=>void; hide:()=>void; reset:()=>void; png:()=>void; animate:(format:ExportFormat,options:ExportOptions)=>void;mp4Supported:boolean;cancelExport:()=>void; busy:boolean; progress:number; message:string;randomize:(a:Action)=>void;locks:Locks;toggleLock:(g:Group)=>void;undo:()=>void;redo:()=>void;canUndo:boolean;canRedo:boolean;saveRecipe:()=>void;loadRecipe:(file:File)=>void;storageOK:boolean};
 type NumericKey={ [K in keyof Params]: Params[K] extends number ? K : never }[keyof Params];
 const TABS=['Form','Motion','Palette','Airbrush','Optics','Random','Export'] as const;
-export function ControlDeck({params:p,update,hide,reset,png,webm,supported,busy,progress,message,randomize,locks,toggleLock,undo,redo,canUndo,canRedo,saveRecipe,loadRecipe,storageOK}:Props){
+export function ControlDeck({params:p,update,hide,reset,png,animate,mp4Supported,cancelExport,busy,progress,message,randomize,locks,toggleLock,undo,redo,canUndo,canRedo,saveRecipe,loadRecipe,storageOK}:Props){
  const recipeInput=useRef<HTMLInputElement>(null);
+ const [mp4Size,setMp4Size]=useState<number>(1080),[gifSize,setGifSize]=useState<number>(540),[gifFPS,setGifFPS]=useState<10|20|25>(20);
  const [tab,setTab]=useState<typeof TABS[number]>('Form');
  const slider=(key:NumericKey,label:string,min:number,max:number,step:number=0.01):ReactNode=><label className="slider"><span>{label}<output>{Number(p[key].toFixed(2))}</output></span><input type="range" min={min} max={max} step={step} value={p[key]} onChange={e=>update({[key]:Number(e.currentTarget.value)})}/></label>;
  return <aside className="deck" aria-label="Studio controls">
@@ -76,11 +78,18 @@ export function ControlDeck({params:p,update,hide,reset,png,webm,supported,busy,
     <input ref={recipeInput} type="file" accept=".json,application/json" hidden onChange={e=>{const file=e.currentTarget.files?.[0];e.currentTarget.value='';if(file)loadRecipe(file);}}/>
     <p className="note">{storageOK?'Current recipe autosaves on this device.':'Local storage unavailable; save a recipe file to keep your design.'}</p>
     <label className="select">Canvas aspect<select value={p.aspect} onChange={e=>update({aspect:e.currentTarget.value as Aspect})}>{ASPECTS.map(a=><option key={a}>{a}</option>)}</select></label>
-    <div className="buttons"><button onClick={png}>PNG snapshot</button><button onClick={webm} disabled={!supported}>WebM loop</button></div>
-    <p className="note">{supported?'30 fps · one loop · keep this page visible during recording.':'This browser cannot encode WebM through MediaRecorder. PNG is available.'}</p>
+    <p className="note">Exactly one {p.duration}s loop · current aspect · no duplicated endpoint.</p>
+    <label className="select">MP4 size (long edge)<select value={mp4Size} onChange={e=>setMp4Size(Number(e.currentTarget.value))}>{MP4_SIZES.map(x=><option key={x} value={x}>{x} px</option>)}</select></label>
+    <button onClick={()=>animate('mp4',{longEdge:mp4Size,gifFPS})} disabled={!mp4Supported}>Export MP4 · 30 fps</button>
+    {!mp4Supported&&<p className="note">H.264 WebCodecs unavailable in this browser; GIF remains available.</p>}
+    <label className="select">GIF size (long edge)<select value={gifSize} onChange={e=>setGifSize(Number(e.currentTarget.value))}>{GIF_SIZES.map(x=><option key={x} value={x}>{x} px</option>)}</select></label>
+    <label className="select">GIF frame rate<select value={gifFPS} onChange={e=>setGifFPS(Number(e.currentTarget.value) as 10|20|25)}>{[10,20,25].map(x=><option key={x} value={x}>{x} fps</option>)}</select></label>
+    <button onClick={()=>animate('gif',{longEdge:gifSize,gifFPS})}>Export GIF · infinite repeat</button>
+    <button onClick={png}>PNG snapshot</button>
+    <p className="note">Frame-by-frame encoding. Keep this page visible. Start at 1080 MP4 / 540 GIF on iPhone. GIF has a 256-color limit per frame and can be large with grain.</p>
    </>}
   </fieldset>
-  {busy&&<progress max={1} value={progress} aria-label="Recording progress"/>}
+  {busy&&<><progress max={1} value={progress} aria-label="Export progress"/><button onClick={cancelExport}>Cancel export</button></>}
   {message&&<p className="note" role="status">{message}</p>}
   <footer>16-bit scalar <i/> Oklab ink <i/> analog boil</footer>
  </aside>;

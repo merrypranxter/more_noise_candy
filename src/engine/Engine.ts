@@ -135,7 +135,22 @@ export class Engine {
   if(!this.recording&&this.params.playing){this.phase=(this.phase+elapsed/this.params.duration)%1;this.render(this.phase);}
   this.raf=requestAnimationFrame(this.tick);
  };
- beginCapture(){if(this.recording)throw new Error('Already recording.');this.recording=true;this.render(0);}
+ beginCapture(width?:number,height?:number){
+  if(this.recording)throw new Error('Already recording.');this.recording=true;
+  try{
+   if(width!==undefined&&height!==undefined){
+    if(width>this.renderer.capabilities.maxTextureSize||height>this.renderer.capabilities.maxTextureSize)throw new Error('Export size exceeds GPU limits.');
+    // Keep CSS preview dimensions while changing physical render resolution.
+    const cssWidth=Math.max(1,this.canvas.clientWidth),cssHeight=Math.max(1,this.canvas.clientHeight);
+    this.renderer.setPixelRatio(1);this.renderer.setSize(width,height,false);this.target.setSize(width,height);
+    this.post.uniforms.uResolution.value.set(width,height);
+    this.post.uniforms.uPixelRatio.value=Math.max(width/cssWidth,height/cssHeight);
+    const aspect=width/height;this.bg.uniforms.uAspect.value=aspect;this.camera.aspect=aspect;
+    this.camera.position.set(0,0,6.0/Math.min(1,aspect));this.camera.lookAt(0,0,0);this.camera.updateProjectionMatrix();
+   }
+   this.render(0);
+  }catch(error){this.endCapture();throw error;}
+ }
  endCapture(){if(this.dead)return;this.recording=false;this.resize();this.render(this.phase);}
  dispose(){
   this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();
